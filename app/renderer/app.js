@@ -144,7 +144,7 @@ function cardHTML(it, idx) {
     <div class="ck">${picked ? CHECK_SVG : ""}</div>
     <div class="thumb">
       ${src
-        ? `<img src="${src}" alt="" loading="lazy" onload="this.classList.add('loaded');this.parentNode.classList.add('loaded')" onerror="imgFail(this)">`
+        ? `<img src="${src}" alt="" loading="lazy" decoding="async" onload="this.classList.add('loaded');this.parentNode.classList.add('loaded')" onerror="imgFail(this)">`
         : `<div class="ph">暂无图片</div>`}
       ${(price || sub) ? `<div class="tagbox">
         ${price ? `<span class="tp">€${esc(fmtPrice(price))}</span>` : ""}
@@ -686,7 +686,7 @@ $("optExportPack").addEventListener("click", async () => {
           </div>
         </div>`;
       openPanel("dlFail");
-      const openDir = () => window.api.openUrl("file:///" + r.dir.replace(/\\/g, "/"));
+      const openDir = () => window.api.openPath(r.dir);
       const ob = $("dfOpen");
       if (ob) ob.addEventListener("click", openDir);
       setTimeout(openDir, 500);
@@ -1239,6 +1239,16 @@ document.addEventListener("keydown", e => {
     e.preventDefault(); $("q").focus(); $("q").select();
   }
 });
+
+/* 滚动时临时关掉悬停放大等效果，画面不抖 */
+let scrollIdle = null;
+function markScrolling() {
+  document.body.classList.add("is-scrolling");
+  clearTimeout(scrollIdle);
+  scrollIdle = setTimeout(() => document.body.classList.remove("is-scrolling"), 160);
+}
+scroller.addEventListener("scroll", markScrolling, { passive: true });
+scroller.addEventListener("wheel", markScrolling, { passive: true });
 
 const io = new IntersectionObserver(entries => {
   if (entries[0].isIntersecting) renderMore();

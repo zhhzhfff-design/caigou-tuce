@@ -23,6 +23,7 @@ contextBridge.exposeInMainWorld("api", {
   },
 
   openUrl: url => ipcRenderer.invoke("open-url", url),
+  openPath: p => ipcRenderer.invoke("open-path", p),
   openDataDir: () => ipcRenderer.invoke("open-data-dir"),
   deleteItem: it => ipcRenderer.invoke("delete-item", it),
   deleteMany: ids => ipcRenderer.invoke("delete-many", ids),

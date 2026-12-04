@@ -524,6 +524,19 @@ ipcMain.handle("open-url", (e, url) => {
   return { ok: true };
 });
 
+ipcMain.handle("open-path", async (e, target) => {
+  const p = String(target || "").trim();
+  if (!p) return { ok: false };
+  try {
+    // shell.openPath 会用资源管理器打开文件夹，不会走浏览器
+    const err = await shell.openPath(p);
+    if (err) return { ok: false, error: err };
+    return { ok: true };
+  } catch (err) {
+    return { ok: false, error: err.message };
+  }
+});
+
 ipcMain.handle("open-data-dir", () => {
   shell.openPath(DATA_DIR);
   return { ok: true };
@@ -1120,23 +1133,30 @@ ipcMain.handle("export-pack", async (e, items, opts) => {
 
   let copied = 0, missing = 0, bytes = 0;
   const total = items.length;
+  const fsp = fs.promises;
+
+  // 必须异步复制：同步 copyFileSync 循环上百次会把主进程钉死，
+  // 窗口就「卡死」、按钮点不动了
   for (let i = 0; i < items.length; i++) {
     const it = items[i];
     if (it.img) {
       const src = path.join(IMG_DIR, it.img);
-      if (fs.existsSync(src)) {
-        const dst = path.join(imgOut, it.img);
-        try {
-          fs.copyFileSync(src, dst);
-          copied++;
-          bytes += fs.statSync(dst).size;
-        } catch { missing++; }
-      } else missing++;
+      const dst = path.join(imgOut, it.img);
+      try {
+        const st = await fsp.stat(src);
+        await fsp.copyFile(src, dst);
+        copied++;
+        bytes += st.size;
+      } catch { missing++; }
     }
-    if (i % 5 === 0 || i === total - 1) {
-      mainWin.webContents.send("import-progress", {
-        phase: "export", done: i + 1, total, text: `导出图片 ${i + 1}/${total}`
-      });
+    if (i % 15 === 0 || i === total - 1) {
+      try {
+        mainWin.webContents.send("import-progress", {
+          phase: "export", done: i + 1, total, text: `导出图片 ${i + 1}/${total}`
+        });
+      } catch { /* 窗口已关就算了 */ }
+      // 让出事件循环，UI 保持响应
+      await new Promise(r => setImmediate(r));
     }
   }
 

@@ -103,20 +103,27 @@ input[type=range]::-webkit-slider-thumb:hover{transform:scale(1.15)}
   cursor:pointer;transition:transform .22s cubic-bezier(.4,0,.2,1),box-shadow .22s;
   /* 屏幕外的卡片浏览器直接跳过排版与绘制，滚动才不卡 */
   content-visibility:auto;
-  contain-intrinsic-size:auto 260px;
-  /* 入场动画延迟压到最多 120ms，否则一批 60 张要等半秒才显示完 */
-  animation:cin .3s cubic-bezier(.2,.7,.3,1) backwards;
-  animation-delay:calc(min(var(--i,0), 12) * 10ms);
+  /* 必须按真实比例估高，估错了滚动时高度反复修正 → 画面抖 */
+  contain-intrinsic-size:auto calc(var(--thumb, 300px) * 0.75);
+  /* 入场只淡入、不位移：位移叠加会让快速滚动看着发晕 */
+  animation:cin .26s ease-out backwards;
+  animation-delay:calc(min(var(--i,0), 8) * 8ms);
 }
-@keyframes cin{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes cin{from{opacity:0}to{opacity:1}}
+
+/* 滚动中：关掉悬停放大和骨架呼吸，画面就稳了 */
+body.is-scrolling .card{transition:none}
+body.is-scrolling .card:hover{transform:none;box-shadow:none}
+body.is-scrolling .card:hover .thumb img{transform:none}
+body.is-scrolling .row{transition:none}
+body.is-scrolling .row:hover{background:inherit}
 .card:hover{transform:translateY(-5px);box-shadow:0 0 0 1px rgba(255,255,255,.10),0 20px 46px rgba(0,0,0,.55)}
 .thumb{position:absolute;inset:0;padding:6%;display:grid;place-items:center}
 .thumb::before{
   content:"";position:absolute;inset:0;
   background:linear-gradient(160deg,#F4F4F4 0%,#EDEDED 55%,#F4F4F4 100%);
   /* 只动 opacity，交给合成层处理；改 background-position 会让每张卡反复重绘 */
-  animation:pulse 1.6s ease-in-out infinite;
-  transition:opacity .3s;pointer-events:none;
+  transition:opacity .2s;pointer-events:none;
 }
 .thumb.loaded::before{opacity:0;animation:none}
 @keyframes pulse{0%,100%{opacity:1}50%{opacity:.62}}
