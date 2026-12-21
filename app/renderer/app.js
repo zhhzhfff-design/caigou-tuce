@@ -50,6 +50,19 @@ window.imgFail = function (el) {
 
 /* ================= 自动归类规则 ================= */
 const CAT_RULES = [
+  { cat: "圣诞装饰", keys: ["圣诞", "christmas", "noël", "noel", "sapin", "avent", "santa", "père no", "reindeer", "renne", "boules de", "guirlande", "naissance", "crèche", "flocon", "snowflake", "倒数日历", "navide", "sommet", "花环", "sapin de"] },
+  { cat: "灯泡灯管", keys: ["灯泡", "灯管", "灯头", "灯座", "e27", "e14", "e26", "gu10", "mr16", "g9", "bulb", "ampoule", "led bulb"] },
+  { cat: "灯串灯饰", keys: ["灯串", "串灯", "彩灯", "灯带", "灯链", "string light", "fairy light", "led strip", "ruban led", "太阳能", "luces led", "light strip"] },
+  { cat: "灯具照明", keys: ["壁灯", "吊灯", "台灯", "吸顶灯", "落地灯", "射灯", "筒灯", "路灯", "庭院灯", "阅读灯", "床头灯", "镜前灯", "轨道灯", "投光灯", "泛光灯", "照明", "灯罩", "球泡", "吊扇灯", "水晶灯", "壁灯", "wall lamp", "ceiling light", "pendant", "floor lamp", "table lamp", "spot light", "projecteur", "lampadaire", "luminaire", "suspension", "reading lamp", "lampe", "投影仪", "lumineuse", "lumineux", "guirlande lumineuse"] },
+  { cat: "灯饰", keys: ["灯"] },
+  { cat: "卫浴水暖", keys: ["水龙头", "花洒", "淋浴", "马桶", "地漏", "软管", "水管", "阀门", "洗手盆", "水槽", "角阀", "浴巾架", "毛巾架", "robinet", "douche", "mitigeur", "baignoire", "wc", "siphon", "robinetterie", "tuyau"] },
+  { cat: "工具仪表", keys: ["工具", "电钻", "扳手", "螺丝刀", "卷尺", "万用表", "测量", "水平仪", "锯", "钳", "锤", "perceuse", "niveau", "outil", "mètre", "温度计", "气压计", "湿度计", "thermomètre", "thermometer"] },
+  { cat: "五金配件", keys: ["螺丝", "螺栓", "铰链", "合页", "拉手", "把手", "滑轨", "角码", "膨胀", "垫片", "门锁", "门吸", "门把", "五金", "门铰", "vis", "charnière", "poignée", "serrure"] },
+  { cat: "防护网/户外", keys: ["防护网", "围栏", "帐篷", "花园", "户外", "草坪", "雨棚", "遮阳", "露台", "garden", "clôture", "abri", "tonnelle", "bâche", "沙袋"] },
+  { cat: "玩具", keys: ["玩具", "积木", "拼图", "娃娃", "玩偶", "毛绒", "jouet", "peluche", "puzzle", "骰子", "dé"] },
+  { cat: "家居杂项", keys: ["收纳", "挂钩", "置物架", "清洁", "抹布", "垃圾桶", "地毯", "抱枕", "窗帘", "拖鞋", "毛巾", "衣架", "坐垫", "桌布", "装饰画", "拖把", "扫帚", "靠垫", "墙贴", "门贴", "贴纸", "压缩袋", "花束", "雕塑", "装饰", "真空袋", "couss", "sticker", "muraux", "温湿度"] },
+  { cat: "厨房用品", keys: ["锅", "碗", "杯", "餐具", "刀具", "砧板", "保鲜", "厨房", "水壶", "饭盒"] },
+  { cat: "服饰配件", keys: ["袜", "帽", "手套", "围巾", "腰带", "内衣", "服饰", "背包"] },
   { cat: "数据线", keys: ["数据线", "充电线", "快充线", "usb线", "type-c线", "typec", "lightning", "延长线", "转接头", "otg", "cc线"] },
   { cat: "充电器", keys: ["充电器", "充电头", "适配器", "快充头", "氮化镓", "无线充", "电源适配", "插头"] },
   { cat: "充电宝", keys: ["充电宝", "移动电源", "powerbank", "power bank", "应急电源"] },
@@ -60,13 +73,7 @@ const CAT_RULES = [
   { cat: "手机支架", keys: ["支架", "托架", "懒人架", "车载架", "指环扣", "磁吸架"] },
   { cat: "键鼠外设", keys: ["键盘", "鼠标", "键鼠", "手柄"] },
   { cat: "存储", keys: ["u盘", "移动硬盘", "内存卡", "tf卡", "读卡器", "固态"] },
-  { cat: "小家电", keys: ["风扇", "加湿器", "电煮锅", "榨汁", "净水", "吹风机", "剃须刀"] },
-  { cat: "灯饰", keys: ["壁灯", "吊灯", "台灯", "吸顶灯", "射灯", "筒灯", "灯带", "落地灯", "氛围灯", "灯泡", "led灯"] },
-  { cat: "家居日用", keys: ["收纳", "挂钩", "置物架", "清洁", "抹布", "垃圾桶", "拖鞋", "毛巾"] },
-  { cat: "厨房用品", keys: ["锅", "碗", "杯", "餐具", "刀具", "保鲜", "砧板"] },
-  { cat: "美妆个护", keys: ["面膜", "洗发", "沐浴", "牙刷", "护肤", "香水", "口红"] },
-  { cat: "服饰配件", keys: ["袜", "帽", "手套", "围巾", "腰带", "内衣"] },
-  { cat: "玩具", keys: ["玩具", "积木", "拼图", "模型", "娃娃"] }
+  { cat: "小家电", keys: ["风扇", "加湿器", "电煮锅", "榨汁", "净水", "吹风机", "剃须刀"] }
 ];
 
 function autoCategorize(name) {
@@ -112,8 +119,9 @@ function cleanName(v) {
 function shortTitle(t) {
   const s = String(t || "").trim();
   if (!s) return "";
-  const cut = s.split(/[，,]/)[0].trim();
-  return cut.length > 40 ? cut.slice(0, 40) + "…" : cut;
+  // 以前按逗号截断，会把「水龙头，水管，软管」「阅读灯，LED灯，台灯」这类多个词吞成一个
+  // 现在保留完整标题，只在太长时做长度限制
+  return s.length > 80 ? s.slice(0, 80) + "…" : s;
 }
 
 async function autoCategorizeAll() {
@@ -1086,7 +1094,22 @@ $("pills").addEventListener("click", e => {
   renderPills();
   applyFilter();
   scroller.scrollTop = 0;
+  // 点中的标签滚到可见位置（分类多的时候后面几个常被挡住）
+  const on = $("pills").querySelector(".pill.on");
+  if (on && on.scrollIntoView) {
+    on.scrollIntoView({ inline: "center", block: "nearest", behavior: "smooth" });
+  }
 });
+
+/* 分类条太长时：鼠标滚轮直接横向滑，不用按住 Shift */
+$("pills").addEventListener("wheel", e => {
+  const box = e.currentTarget;
+  if (box.scrollWidth <= box.clientWidth) return;
+  if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+    e.preventDefault();
+    box.scrollLeft += e.deltaY;
+  }
+}, { passive: false });
 
 let kwTimer = null;
 $("q").addEventListener("input", e => {
@@ -1262,6 +1285,11 @@ async function boot() {
     return;
   }
   await reload();
+  // 启动时把还没分类的自动归一下（规则升级后，老数据也能补上）
+  try {
+    const n = await autoCategorizeAll();
+    if (n) await reload();
+  } catch (e) {}
   window.__ready = true;
 }
 boot();

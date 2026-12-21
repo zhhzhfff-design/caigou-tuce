@@ -51,7 +51,8 @@ img{display:block;-webkit-user-drag:none}
 
 /* ================= 分类条 ================= */
 .cats{height:52px;display:flex;align-items:center;gap:8px;padding:0 32px;flex:none;position:relative}
-.pills{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;flex:1;padding-right:120px}
+/* padding-right 要大于右侧滑块的实际宽度(约 164px)，否则最后几个分类会被盖住 */
+.pills{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;flex:1;padding-right:176px;scroll-behavior:smooth}
 .pills::-webkit-scrollbar{display:none}
 .pill{
   height:33px;padding:0 15px;border-radius:999px;font-size:13.5px;color:#8A8A8A;
