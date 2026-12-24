@@ -4,7 +4,7 @@
 const PAGE = 40;
 const state = {
   all: [], view: [], rendered: 0,
-  cat: "__all__", kw: "", mode: "grid", thumb: 300,
+  cat: "__all__", kw: "", mode: "grid", thumb: 300, sort: "default",
   dataDir: "", ctxItem: null, editing: null, busy: false,
   selectMode: false, selected: new Set()
 };
@@ -150,6 +150,7 @@ function cardHTML(it, idx) {
   const picked = state.selected.has(it.id);
   return `<article class="card${picked ? " picked" : ""}" data-id="${esc(it.id)}" style="--i:${idx % 24}">
     <div class="ck">${picked ? CHECK_SVG : ""}</div>
+    <button class="favbtn${it.fav ? " on" : ""}" data-act="fav" title="${it.fav ? "取消收藏" : "收藏"}">${it.fav ? "★" : "☆"}</button>
     <div class="thumb">
       ${src
         ? `<img src="${src}" alt="" loading="lazy" decoding="async" onload="this.classList.add('loaded');this.parentNode.classList.add('loaded')" onerror="imgFail(this)">`
@@ -252,15 +253,45 @@ function updateCount() {
   countEl.textContent = state.kw ? `${t} 件匹配「${state.kw}」` : `共 ${t} 件商品`;
 }
 
+/* 数值排序辅助：空值永远排最后，不受升降序影响 */
+function sortByNum(arr, key, dir) {
+  const num = v => { const n = parseFloat(v); return isFinite(n) ? n : null; };
+  return arr.sort((a, b) => {
+    const x = num(a[key]), y = num(b[key]);
+    if (x === null && y === null) return 0;
+    if (x === null) return 1;
+    if (y === null) return -1;
+    return (x - y) * dir;
+  });
+}
+
+/* 借鉴 IIB(image-browsing) 的排序思路：按售价/成本/重量/时间自由排序 */
+function sortView(arr) {
+  switch (state.sort) {
+    case "priceDesc": return sortByNum(arr, "price", -1);
+    case "priceAsc":  return sortByNum(arr, "price", 1);
+    case "costAsc":   return sortByNum(arr, "cost", 1);
+    case "costDesc":  return sortByNum(arr, "cost", -1);
+    case "weightAsc": return sortByNum(arr, "weight", 1);
+    case "weightDesc":return sortByNum(arr, "weight", -1);
+    case "newest":    return arr.sort((a, b) => (b.ts || 0) - (a.ts || 0));
+    case "name":      return arr.sort((a, b) => String(a.name || "").localeCompare(String(b.name || ""), "zh"));
+    default:          return arr;
+  }
+}
+
 function applyFilter() {
   const kw = state.kw.trim().toLowerCase();
+  const favOnly = state.cat === "__fav__";
   state.view = state.all.filter(it => {
-    if (state.cat !== "__all__" && (it.cat || "未分类") !== state.cat) return false;
+    if (favOnly) { if (!it.fav) return false; }
+    else if (state.cat !== "__all__" && (it.cat || "未分类") !== state.cat) return false;
     if (!kw) return true;
     return ((it.name || "") + " " + (it.sku || "") + " " + (it.note || "") + " " +
       (it.cat || "") + " " + (it.id || "") + " " + (it.orig || "") + " " + (it.price || "") + " " + (it.cost || "") + " " + (it.weight || "") + " " + (it.spec || ""))
       .toLowerCase().includes(kw);
   });
+  sortView(state.view);
   resetRender();
 }
 
@@ -273,6 +304,10 @@ function renderPills() {
   const arr = [...map.entries()].sort((a, b) => b[1] - a[1]);
   let html = `<div class="pill ${state.cat === "__all__" ? "on" : ""}" data-cat="__all__">
       全部<span class="n">${state.all.length}</span></div>`;
+  const favN = state.all.filter(x => x.fav).length;
+  if (favN || state.cat === "__fav__") {
+    html += `<div class="pill fav ${state.cat === "__fav__" ? "on" : ""}" data-cat="__fav__">★ 收藏<span class="n">${favN}</span></div>`;
+  }
   html += arr.map(([c, n]) =>
     `<div class="pill ${state.cat === c ? "on" : ""}" data-cat="${esc(c)}">${esc(c)}<span class="n">${n}</span></div>`
   ).join("");
@@ -705,6 +740,66 @@ $("optExportPack").addEventListener("click", async () => {
   }
 });
 
+/* ================= 重复图片检测（dHash） ================= */
+let dupGroups = [];
+
+$("optDup").addEventListener("click", async () => {
+  if (!state.all.length) return toast("还没有商品");
+  closePanels();
+  showProgress(true, "正在比对图片指纹…", 15);
+  try {
+    const r = await window.api.findDuplicates();
+    showProgress(false);
+    dupGroups = (r && r.groups) || [];
+    if (!dupGroups.length) return toast(`扫描 ${r.scanned} 张图，没有发现重复`, 3200);
+    renderDupPanel(r);
+    openPanel("dupPanel");
+  } catch (e) {
+    showProgress(false);
+    toast("检测出错：" + (e.message || e));
+  }
+});
+
+function renderDupPanel(r) {
+  const totalDup = dupGroups.reduce((a, g) => a + g.length, 0);
+  $("dupBody").innerHTML = `
+    <div class="duphd">扫描 ${r.scanned} 张图，发现 <b>${dupGroups.length}</b> 组相似，共 <b>${totalDup}</b> 张</div>
+    ${dupGroups.map((g, gi) => `
+      <div class="dupg">
+        <div class="dupg-h">
+          <span>第 ${gi + 1} 组 · ${g.length} 张</span>
+          <button class="dupd" data-g="${gi}">删掉后 ${g.length - 1} 张（留第一张）</button>
+        </div>
+        <div class="dupitems">
+          ${g.map(x => `
+            <div class="dupi" title="${esc(x.name)}">
+              ${imgUrl(x) ? `<img src="${imgUrl(x)}" loading="lazy" onerror="this.style.display='none'">` : `<div class="dnoimg">无图</div>`}
+              <div class="dn">${esc((x.name || "未命名").slice(0, 18))}</div>
+              <div class="dm">${x.price ? "€" + esc(x.price) : ""} ${x.cost ? "¥" + esc(x.cost) : ""}</div>
+            </div>`).join("")}
+        </div>
+      </div>`).join("")}
+    <div class="dfbtns"><button class="btn pri" data-close>关闭</button></div>
+  `;
+}
+
+$("dupBody").addEventListener("click", async e => {
+  const b = e.target.closest("[data-g]");
+  if (!b) return;
+  const gi = +b.dataset.g;
+  const g = dupGroups[gi];
+  if (!g || g.length < 2) return;
+  const kill = g.slice(1);
+  if (!confirm(`删掉这组里后 ${kill.length} 张？保留「${g[0].name || g[0].id}」。\n\n图片文件会一起删掉，不可恢复。`)) return;
+  b.disabled = true;
+  await window.api.deleteMany(kill.map(x => x.id));
+  await reload();
+  const r = await window.api.findDuplicates();
+  dupGroups = (r && r.groups) || [];
+  if (!dupGroups.length) { closePanels(); toast(`已删除 ${kill.length} 张，没有重复了`, 3000); }
+  else { renderDupPanel(r); toast(`已删除 ${kill.length} 张`, 2400); }
+});
+
 $("optOpenDir").addEventListener("click", () => window.api.openDataDir());
 
 $("optClear").addEventListener("click", async () => {
@@ -1101,6 +1196,13 @@ $("pills").addEventListener("click", e => {
   }
 });
 
+/* 排序下拉 */
+$("sortSel").addEventListener("change", e => {
+  state.sort = e.target.value;
+  try { localStorage.setItem("cg_sort", state.sort); } catch (er) {}
+  applyFilter();
+});
+
 /* 分类条太长时：鼠标滚轮直接横向滑，不用按住 Shift */
 $("pills").addEventListener("wheel", e => {
   const box = e.currentTarget;
@@ -1171,6 +1273,18 @@ grid.addEventListener("click", e => {
   }
 
   const act = e.target.closest("[data-act]");
+  if (act && act.dataset.act === "fav") {
+    e.stopPropagation();
+    if (it.fav) delete it.fav; else it.fav = true;
+    window.api.saveItems(state.all);
+    act.classList.toggle("on", !!it.fav);
+    act.textContent = it.fav ? "★" : "☆";
+    act.title = it.fav ? "取消收藏" : "收藏";
+    renderPills();
+    // 在「收藏」筛选里取消收藏 → 这张要从视图里去掉
+    if (state.cat === "__fav__" && !it.fav) applyFilter();
+    return;
+  }
   if (act && act.dataset.act === "edit") {
     e.stopPropagation();
     openEdit(it);
@@ -1285,6 +1399,14 @@ async function boot() {
     return;
   }
   await reload();
+  // 恢复上次选的排序方式
+  try {
+    const sv = localStorage.getItem("cg_sort");
+    if (sv && $("sortSel") && $("sortSel").querySelector(`option[value="${sv}"]`)) {
+      state.sort = sv;
+      $("sortSel").value = sv;
+    }
+  } catch (er) {}
   // 启动时把还没分类的自动归一下（规则升级后，老数据也能补上）
   try {
     const n = await autoCategorizeAll();

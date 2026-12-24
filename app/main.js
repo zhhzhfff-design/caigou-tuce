@@ -783,6 +783,85 @@ ipcMain.handle("add-image-buffer", async (e, payload) => {
   });
 });
 
+/* ---------------- 重复图片检测（感知哈希 dHash） ----------------
+   思路参考 knjcode/imgdupes：把图缩成 9x8 灰度，比较相邻像素得 64 位指纹，
+   指纹相近（汉明距离小）就是同一张图 / 极相似图，跟文件名无关 */
+function dHashOf(filePath) {
+  try {
+    if (!fs.existsSync(filePath)) return null;
+    const img = nativeImage.createFromPath(filePath);
+    if (img.isEmpty()) return null;
+    const small = img.resize({ width: 9, height: 8 });
+    const bmp = small.toBitmap();
+    if (!bmp || bmp.length < 9 * 8 * 4) return null;
+    const gray = [];
+    for (let i = 0; i < 72; i++) {
+      const b = bmp[i * 4], g = bmp[i * 4 + 1], r = bmp[i * 4 + 2];
+      gray.push(r * 0.299 + g * 0.587 + b * 0.114);
+    }
+    let hash = "";
+    for (let y = 0; y < 8; y++) {
+      for (let x = 0; x < 8; x++) {
+        hash += gray[y * 9 + x] > gray[y * 9 + x + 1] ? "1" : "0";
+      }
+    }
+    return hash;
+  } catch { return null; }
+}
+
+function hamming64(a, b) {
+  let d = 0;
+  for (let i = 0; i < 64; i++) if (a[i] !== b[i]) d++;
+  return d;
+}
+
+ipcMain.handle("find-duplicates", async () => {
+  const items = readItems();
+  const list = items.filter(x => x.img);
+  const hashes = [];
+
+  for (const it of list) {
+    // 优先用缩略图算，速度快很多
+    const tp = path.join(THUMB_DIR, it.id + ".jpg");
+    const src = fs.existsSync(tp) ? tp : path.join(IMG_DIR, it.img);
+    const h = dHashOf(src);
+    if (h) hashes.push({ id: it.id, hash: h });
+  }
+
+  // 并查集：相似度 <= 8 的连成一族
+  const parent = new Map(hashes.map(h => [h.id, h.id]));
+  const find = x => {
+    while (parent.get(x) !== x) { parent.set(x, parent.get(parent.get(x))); x = parent.get(x); }
+    return x;
+  };
+  const union = (a, b) => { const ra = find(a), rb = find(b); if (ra !== rb) parent.set(ra, rb); };
+
+  const THRESH = 8;
+  for (let i = 0; i < hashes.length; i++) {
+    for (let j = i + 1; j < hashes.length; j++) {
+      if (hamming64(hashes[i].hash, hashes[j].hash) <= THRESH) union(hashes[i].id, hashes[j].id);
+    }
+  }
+
+  const groups = new Map();
+  for (const h of hashes) {
+    const r = find(h.id);
+    if (!groups.has(r)) groups.set(r, []);
+    groups.get(r).push(h.id);
+  }
+
+  const byId = new Map(items.map(it => [it.id, it]));
+  const dupGroups = [...groups.values()]
+    .filter(ids => ids.length > 1)
+    .map(ids => ids.map(id => {
+      const it = byId.get(id) || {};
+      return { id, name: it.name || "", price: it.price || "", cost: it.cost || "", img: it.img || "", thumb: it.thumb || "" };
+    }))
+    .sort((a, b) => b.length - a.length);
+
+  return { ok: true, groups: dupGroups, scanned: hashes.length };
+});
+
 /* 给已有条目按链接补图（表格导入后调用） */
 ipcMain.handle("download-one", async (e, payload) => {
   const { id, url } = payload || {};

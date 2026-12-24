@@ -41,6 +41,17 @@
         </svg>
       </button>
     </div>
+    <select id="sortSel" class="sortsel" title="排序方式">
+      <option value="default">排序：默认</option>
+      <option value="priceDesc">售价 高→低</option>
+      <option value="priceAsc">售价 低→高</option>
+      <option value="costAsc">成本 低→高</option>
+      <option value="costDesc">成本 高→低</option>
+      <option value="weightAsc">重量 轻→重</option>
+      <option value="weightDesc">重量 重→轻</option>
+      <option value="newest">最新添加</option>
+      <option value="name">按名称</option>
+    </select>
     <div class="search" id="searchWrap">
       <svg class="ico" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
         <circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.6-3.6"></path>
@@ -162,6 +173,7 @@
     </div>
 
     <div class="footrow">
+      <button class="linkbtn" id="optDup">查找重复图片</button>
       <button class="linkbtn" id="optOpenDir">打开数据文件夹</button>
       <span class="sep">·</span>
       <button class="linkbtn danger" id="optClear">清空全部数据</button>
@@ -283,6 +295,19 @@
 <div class="progress" id="progress">
   <div class="bar" id="bar"></div>
   <div class="txt" id="ptxt"></div>
+</div>
+
+<!-- ============ 重复图片 ============ -->
+<div class="panel" id="dupPanel" style="width:640px">
+  <div class="ph">
+    <h3>重复 / 相似图片</h3>
+    <button class="x" data-close>
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M6 6l12 12M18 6L6 18"></path>
+      </svg>
+    </button>
+  </div>
+  <div class="pb" id="dupBody"></div>
 </div>
 
 <!-- ============ 下载失败明细 ============ -->
