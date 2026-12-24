@@ -45,3 +45,6 @@ _t*/
 
 # 测试用浏览器 profile
 _devprofile*/
+
+dist-builder/
+_test_portable/

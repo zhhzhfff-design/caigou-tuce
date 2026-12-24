@@ -7,13 +7,44 @@
   "license": "MIT",
   "scripts": {
     "start": "electron .",
-    "dist": "electron-packager . 采购图册 --platform=win32 --arch=x64 --out=dist --overwrite --asar --app-version=1.0.0"
+    "dist": "electron-packager . 采购图册 --platform=win32 --arch=x64 --out=dist --overwrite --asar --app-version=1.0.0",
+    "build:portable": "electron-builder --win portable --x64"
   },
   "devDependencies": {
     "@electron/packager": "^20.3.0",
-    "electron": "^45.3.0"
+    "electron": "^45.3.0",
+    "electron-builder": "^26.18.0"
   },
   "dependencies": {
     "xlsx": "^0.18.5"
+  },
+  "build": {
+    "appId": "com.caigou.tuce",
+    "productName": "采购图册",
+    "directories": {
+      "output": "dist-builder"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "renderer/**/*",
+      "build/**/*",
+      "package.json"
+    ],
+    "win": {
+      "icon": "build/icon.ico",
+      "target": [
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "portable": {
+      "artifactName": "采购图册_单文件_${version}.exe"
+    },
+    "electronDist": "node_modules/electron/dist"
   }
 }

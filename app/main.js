@@ -13,9 +13,14 @@ const IMG_RE = /\.(jpe?g|png|webp|gif|bmp|avif)$/i;
 
 /* ---------------- 初始化目录 ---------------- */
 function initDirs() {
-  const base = app.isPackaged
-    ? path.join(path.dirname(app.getPath("exe")), "data")
-    : path.join(__dirname, "data");
+  // 单文件便携版(PORTABLE_EXECUTABLE_DIR)运行时，exe 实际解压在临时目录，
+  // 数据必须放回用户双击的那个 exe 旁边，否则每次启动都是空的
+  const portableDir = process.env.PORTABLE_EXECUTABLE_DIR;
+  const base = !app.isPackaged
+    ? path.join(__dirname, "data")
+    : portableDir
+      ? path.join(portableDir, "data")
+      : path.join(path.dirname(app.getPath("exe")), "data");
   DATA_DIR = base;
   IMG_DIR = path.join(base, "images");
   THUMB_DIR = path.join(base, "thumbs");
